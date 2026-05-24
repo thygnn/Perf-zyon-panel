@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Perfüzyon Karar Destek | GDP & Kanülasyon</title>
+
+    <!-- PWA -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0a0e1a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Perfüzyon">
+    <link rel="apple-touch-icon" href="icon-192.png">
+
+    <!-- Fonts (online); offline falls back to system fonts via CSS -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --ink: #0a0e1a;
+            --ink-2: #1c2333;
+            --ink-3: #2d3748;
+            --muted: #64748b;
+            --muted-2: #94a3b8;
+            --line: rgba(255,255,255,0.06);
+            --line-2: rgba(255,255,255,0.1);
+            --surface: #111827;
+            --surface-2: #161f30;
+            --surface-3: #1e293b;
+            --cyan: #22d3ee;
+            --cyan-dim: rgba(34,211,238,0.12);
+            --cyan-dimmer: rgba(34,211,238,0.06);
+            --amber: #f59e0b;
+            --amber-dim: rgba(245,158,11,0.12);
+            --red: #f87171;
+            --red-dim: rgba(248,113,113,0.12);
+            --green: #34d399;
+            --green-dim: rgba(52,211,153,0.12);
+            --mono: 'DM Mono', monospace;
+            --serif: 'Instrument Serif', serif;
+            --sans: 'DM Sans', sans-serif;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background: var(--ink);
+            color: #e2e8f0;
+            font-family: var(--sans);
+            font-size: 14px;
+            line-height: 1.5;
+            min-height: 100vh;
+            padding: 24px 20px;
+        }
+
+        /* Subtle grid background */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(34,211,238,0.025) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(34,211,238,0.025) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .wrap {
+            max-width: 1280px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ── HEADER ── */
+        header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            margin-bottom: 28px;
+            padding-bottom: 24px;
+            border-bottom: 1px solid var(--line-2);
+        }
+
+        .header-left {
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+        }
+
+        .header-icon {
+            width: 48px; height: 48px;
+            background: var(--cyan-dim);
+            border: 1px solid rgba(34,211,238,0.3);
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 22px;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .header-title {
+            font-family: var(--serif);
+            font-size: 26px;
+            font-style: italic;
+            color: #f1f5f9;
+            letter-spacing: -0.3px;
+            line-height: 1.2;
+        }
+
+        .header-sub {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 4px;
+            font-family: var(--mono);
+            letter-spacing: 0.3px;
+        }
+
+        .header-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-family: var(--mono);
+            font-size: 11px;
+            color: var(--cyan);
+            background: var(--cyan-dimmer);
+            border: 1px solid rgba(34,211,238,0.2);
+            padding: 6px 12px;
+            border-radius: 20px;
+            white-space: nowrap;
+        }
+
+        .pulse {
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: var(--cyan);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.8); }
+        }
+
+        /* ── LAYOUT ── */
+        .grid {
+            display: grid;
+            grid-template-columns: 340px 1fr;
+            gap: 16px;
+            align-items: start;
+        }
+
+        .left-col { display: flex; flex-direction: column; gap: 16px; }
+        .right-col { display: flex; flex-direction: column; gap: 16px; }
+
+        /* ── CARD ── */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--line-2);
+            border-radius: 12px;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(34,211,238,0.3), transparent);
+        }
+
+        .card-label {
+            font-family: var(--mono);
+            font-size: 10px;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: var(--cyan);
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card-label::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--line-2);
+        }
+
+        /* ── FORM ELEMENTS ── */
+        .row { display: flex; gap: 10px; }
+        .field { flex: 1; margin-bottom: 12px; }
+        .field:last-child { margin-bottom: 0; }
+
+        label {
+            display: block;
+            font-size: 11px;
+            font-family: var(--mono);
+            color: var(--muted);
+            margin-bottom: 5px;
+            letter-spacing: 0.3px;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            background: var(--surface-3);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 6px;
+            padding: 9px 12px;
+            font-family: var(--mono);
+            font-size: 14px;
+            color: #f1f5f9;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            -moz-appearance: textfield;
+        }
+
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+        input[type="number"]:focus {
+            outline: none;
+            border-color: rgba(34,211,238,0.4);
+            box-shadow: 0 0 0 3px rgba(34,211,238,0.07);
+        }
+
+        /* ── RESULT ROWS ── */
+        .result-grid {
+            margin-top: 14px;
+            background: var(--surface-2);
+            border: 1px solid var(--line-2);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .rrow {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 9px 14px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .rrow:last-child { border-bottom: none; }
+
+        .rlabel {
+            font-size: 11px;
+            color: var(--muted);
+            font-family: var(--mono);
+        }
+
+        .rval {
+            font-family: var(--mono);
+            font-size: 13px;
+            font-weight: 500;
+            color: #cbd5e1;
+        }
+
+        /* ── GDP BIG DISPLAY ── */
+        .gdp-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .metric-card {
+            background: var(--surface-2);
+            border: 1px solid var(--line-2);
+            border-radius: 10px;
+            padding: 16px;
+            position: relative;
+        }
+
+        .metric-name {
+            font-family: var(--mono);
+            font-size: 10px;
+            color: var(--muted);
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .metric-val {
+            font-family: var(--mono);
+            font-size: 32px;
+            font-weight: 500;
+            line-height: 1;
+            color: var(--cyan);
+            transition: color 0.3s;
+        }
+
+        .metric-unit {
+            font-family: var(--mono);
+            font-size: 10px;
+            color: var(--muted-2);
+            margin-top: 4px;
+        }
+
+        .metric-badge {
+            display: inline-block;
+            margin-top: 8px;
+            font-family: var(--mono);
+            font-size: 9px;
+            letter-spacing: 0.5px;
+            padding: 2px 7px;
+            border-radius: 3px;
+            font-weight: 500;
+        }
+
+        .b-ok  { background: var(--green-dim); color: var(--green); border: 1px solid rgba(52,211,153,0.2); }
+        .b-warn { background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(245,158,11,0.2); }
+        .b-crit { background: var(--red-dim); color: var(--red); border: 1px solid rgba(248,113,113,0.2); }
+
+        /* ── STATUS BAR ── */
+        .status-bar {
+            display: flex;
+            gap: 10px;
+            background: var(--surface-2);
+            border: 1px solid var(--line-2);
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-family: var(--mono);
+            font-size: 11px;
+            flex-wrap: wrap;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--muted);
+        }
+
+        .status-item strong {
+            color: #cbd5e1;
+            font-weight: 500;
+        }
+
+        .status-item .dot {
+            width: 5px; height: 5px;
+            border-radius: 50%;
+        }
+
+        /* ── CANNULA TABLE ── */
+        .cann-section {
+            margin-bottom: 2px;
+        }
+
+        .cann-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            background: var(--surface-3);
+            border: 1px solid var(--line-2);
+            border-radius: 8px 8px 0 0;
+            font-family: var(--mono);
+            font-size: 11px;
+            color: var(--muted);
+            letter-spacing: 0.5px;
+            margin-top: 10px;
+        }
+
+        .cann-header .num {
+            width: 18px; height: 18px;
+            border-radius: 4px;
+            background: var(--cyan-dim);
+            border: 1px solid rgba(34,211,238,0.3);
+            color: var(--cyan);
+            font-size: 10px;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .cann-body {
+            background: var(--surface-2);
+            border: 1px solid var(--line-2);
+            border-top: none;
+            border-radius: 0 0 8px 8px;
+            padding: 12px 14px;
+            font-family: var(--mono);
+            font-size: 12px;
+        }
+
+        .cann-size {
+            font-size: 18px;
+            font-weight: 500;
+            color: #f1f5f9;
+            margin-bottom: 4px;
+        }
+
+        .cann-meta {
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        .warn-inline {
+            margin-top: 8px;
+            padding: 7px 10px;
+            background: var(--red-dim);
+            border: 1px solid rgba(248,113,113,0.2);
+            border-radius: 5px;
+            font-size: 11px;
+            color: var(--red);
+        }
+
+        /* ── FOOTER NOTES ── */
+        .footnotes {
+            background: var(--surface-2);
+            border: 1px solid var(--line-2);
+            border-radius: 10px;
+            padding: 16px;
+            margin-top: 4px;
+        }
+
+        .footnotes .fn-title {
+            font-family: var(--mono);
+            font-size: 10px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--amber);
+            margin-bottom: 10px;
+        }
+
+        .fn-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .fn-list li {
+            font-size: 11px;
+            color: var(--muted-2);
+            padding-left: 16px;
+            position: relative;
+            line-height: 1.6;
+        }
+
+        .fn-list li::before {
+            content: '→';
+            position: absolute;
+            left: 0;
+            color: var(--muted);
+        }
+
+        .fn-list li strong {
+            color: #94a3b8;
+        }
+
+        @media (max-width: 900px) {
+            .grid { grid-template-columns: 1fr; }
+            .gdp-row { grid-template-columns: 1fr 1fr; }
+        }
+        @media (max-width: 560px) {
+            .gdp-row { grid-template-columns: 1fr; }
+            header { flex-direction: column; gap: 12px; }
+        }
+    </style>
+</head>
+<body>
+<div class="wrap">
+
+    <header>
+        <div class="header-left">
+            <div class="header-icon">🩺</div>
+            <div>
+                <div class="header-title">Perfüzyon Karar Destek Paneli</div>
+                <div class="header-sub">GDP YÖNETİMİ &amp; KANÜLASYON ALGORİTMASI / v2.0</div>
+            </div>
+        </div>
+        <div class="header-badge">
+            <div class="pulse"></div>
+            GERÇEK ZAMANLI
+        </div>
+    </header>
+
+    <div class="grid">
+
+        <!-- LEFT COLUMN -->
+        <div class="left-col">
+
+            <!-- BSA / BMI Card -->
+            <div class="card">
+                <div class="card-label">VKİ &amp; BSA Hesabı</div>
+                <div class="row">
+                    <div class="field">
+                        <label>KİLO (kg)</label>
+                        <input type="number" id="weight" value="70" min="2" max="200" step="0.1" oninput="calculateAll()">
+                    </div>
+                    <div class="field">
+                        <label>BOY (cm)</label>
+                        <input type="number" id="height" value="170" min="40" max="220" oninput="calculateAll()">
+                    </div>
+                </div>
+                <div class="result-grid">
+                    <div class="rrow">
+                        <span class="rlabel">BSA (Mosteller)</span>
+                        <span class="rval" id="bsa-val">—</span>
+                    </div>
+                    <div class="rrow">
+                        <span class="rlabel">VKİ</span>
+                        <span class="rval" id="bmi-val">—</span>
+                    </div>
+                    <div class="rrow">
+                        <span class="rlabel">İdeal Akım (CI 2.4)</span>
+                        <span class="rval" style="color:var(--cyan)" id="ideal-flow-val">—</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Perfüzyon Girdileri -->
+            <div class="card">
+                <div class="card-label">Perfüzyon Girdileri (GDP)</div>
+                <div class="field">
+                    <label>POMPA AKIMI (L/dk)</label>
+                    <input type="number" id="pump-flow" value="4.2" min="0.1" max="8.0" step="0.05" oninput="calculateAll()">
+                </div>
+                <div class="row">
+                    <div class="field">
+                        <label>HEMOGLOBİN (g/dL)</label>
+                        <input type="number" id="hb" value="10.5" min="4" max="18" step="0.1" oninput="calculateAll()">
+                    </div>
+                    <div class="field">
+                        <label>SaO₂ (%)</label>
+                        <input type="number" id="sao2" value="99" min="50" max="100" oninput="calculateAll()">
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="field">
+                        <label>SvO₂ (%)</label>
+                        <input type="number" id="svo2" value="75" min="20" max="100" oninput="calculateAll()">
+                    </div>
+                    <div class="field">
+                        <label>LAKTAT (mmol/L)</label>
+                        <input type="number" id="lactate" value="1.2" min="0.1" max="15" step="0.1" oninput="calculateAll()">
+                    </div>
+                </div>
+                <div class="field" style="margin-top:2px">
+                    <label>MAP (mmHg)</label>
+                    <input type="number" id="map" value="65" min="20" max="150" oninput="calculateAll()">
+                </div>
+            </div>
+
+        </div>
+
+        <!-- RIGHT COLUMN -->
+        <div class="right-col">
+
+            <!-- GDP Analysis -->
+            <div class="card">
+                <div class="card-label">Hedefe Yönelik Perfüzyon (GDP) Analizi</div>
+
+                <div class="gdp-row">
+                    <div class="metric-card">
+                        <div class="metric-name">DO₂i — OKSİJEN SUNUMU</div>
+                        <div class="metric-val" id="do2i-display">—</div>
+                        <div class="metric-unit">mL·dk⁻¹·m⁻²</div>
+                        <div id="do2i-badge"></div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-name">VO₂i — OKSİJEN TÜKETİMİ</div>
+                        <div class="metric-val" id="vo2i-display" style="color:#94a3b8">—</div>
+                        <div class="metric-unit">mL·dk⁻¹·m⁻²</div>
+                        <div class="metric-unit" id="vo2-abs" style="margin-top:6px">Abs. VO₂: — ml/dk</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-name">OER — EKSTRAKSİYON ORANI</div>
+                        <div class="metric-val" id="oer-val-big" style="color:#94a3b8">—</div>
+                        <div class="metric-unit">%</div>
+                    </div>
+                </div>
+
+                <div class="status-bar">
+                    <div class="status-item">
+                        <span class="dot" style="background:var(--cyan)"></span>
+                        <span>Mutlak DO₂: <strong id="do2-abs">—</strong></span>
+                    </div>
+                    <div class="status-item">|</div>
+                    <div class="status-item">
+                        <span>Klinik Durum: <strong id="clinical-status">—</strong></span>
+                    </div>
+                    <div class="status-item">|</div>
+                    <div class="status-item">
+                        <span>Akım: <strong><span id="current-flow-span">—</span> L/dk</strong></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cannula Recommendations -->
+            <div class="card">
+                <div class="card-label">Kanül Seçim Önerileri</div>
+
+                <div class="cann-section">
+                    <div class="cann-header">
+                        <div class="num">1</div>
+                        AORT KANÜLÜ ÖNERİSİ
+                    </div>
+                    <div class="cann-body" id="aort-box">—</div>
+                </div>
+
+                <div class="cann-section">
+                    <div class="cann-header">
+                        <div class="num">2</div>
+                        SVC (SUPERIOR VENA CAVA) KANÜLÜ
+                    </div>
+                    <div class="cann-body" id="svc-box">—</div>
+                </div>
+
+                <div class="cann-section">
+                    <div class="cann-header">
+                        <div class="num">3</div>
+                        IVC (INFERIOR VENA CAVA) KANÜLÜ
+                    </div>
+                    <div class="cann-body" id="ivc-box">—</div>
+                </div>
+
+                <div class="cann-section">
+                    <div class="cann-header">
+                        <div class="num">4</div>
+                        FEMORAL ARTER KANÜLÜ
+                    </div>
+                    <div class="cann-body" id="fem-arter-box">—</div>
+                </div>
+
+                <div class="cann-section">
+                    <div class="cann-header">
+                        <div class="num">5</div>
+                        FEMORAL VENÖZ KANÜLÜ
+                    </div>
+                    <div class="cann-body" id="fem-ven-box">—</div>
+                </div>
+
+                <div class="footnotes">
+                    <div class="fn-title">⚠ Kritik Uyarılar &amp; Dokümantasyon</div>
+                    <ul class="fn-list">
+                        <li><strong>Dönüşüm:</strong> İç/Dış Çap — <code>mm = French / 3</code> formülü esas alınır.</li>
+                        <li><strong>Flow Eşiği:</strong> Hesaplanan akım üst sınıra yakınsa, direnci azaltmak için <strong>bir üst size kanül</strong> tercih edilmelidir.</li>
+                        <li><strong>Femoral Sınırlama:</strong> Femoral kanülasyonlarda lokal damar çapı belirleyicidir. Kadın ve zayıf hastalarda damar yapısı dar olabileceğinden dikkat edilmelidir.</li>
+                        <li><strong>Femoral Arter Özel:</strong> Femoral Arter kanülü; planlanan aort kanülünün <strong>1 size küçüğü</strong> verilir. Küçük hastalarda tam flowa çıkılamayabilir.</li>
+                    </ul>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+function calculateAll() {
+    const weight   = parseFloat(document.getElementById('weight').value)    || 0;
+    const height   = parseFloat(document.getElementById('height').value)    || 0;
+    const pumpFlow = parseFloat(document.getElementById('pump-flow').value) || 0;
+    const hb       = parseFloat(document.getElementById('hb').value)        || 0;
+    const sao2     = parseFloat(document.getElementById('sao2').value)      || 0;
+    const svo2     = parseFloat(document.getElementById('svo2').value)      || 0;
+    const lactate  = parseFloat(document.getElementById('lactate').value)   || 0;
+    const map      = parseFloat(document.getElementById('map').value)       || 0;
+
+    document.getElementById('current-flow-span').innerText = pumpFlow.toFixed(2);
+
+    let bsa = 0, bmi = 0;
+    if (weight > 0 && height > 0) {
+        bsa = Math.sqrt((height * weight) / 3600);
+        bmi = weight / ((height / 100) ** 2);
+        document.getElementById('bsa-val').innerText   = bsa.toFixed(2) + ' m²';
+        document.getElementById('bmi-val').innerText   = bmi.toFixed(2) + ' kg/m²';
+        document.getElementById('ideal-flow-val').innerText = (bsa * 2.4).toFixed(2) + ' L/dk';
+    }
+
+    if (bsa > 0 && pumpFlow > 0 && hb > 0) {
+        const cao2  = (hb * 1.34 * (sao2 / 100)) + (150 * 0.003);
+        const cvo2  = (hb * 1.34 * (svo2 / 100)) + (40  * 0.003);
+        const do2   = pumpFlow * 10 * cao2;
+        const do2i  = do2 / bsa;
+        const vo2   = pumpFlow * 10 * (cao2 - cvo2);
+        const vo2i  = vo2 / bsa;
+        const oer   = ((cao2 - cvo2) / cao2) * 100;
+
+        document.getElementById('do2-abs').innerText     = Math.round(do2) + ' ml/dk';
+        document.getElementById('do2i-display').innerText = Math.round(do2i);
+        document.getElementById('vo2-abs').innerText     = 'Abs. VO₂: ' + Math.round(vo2) + ' ml/dk';
+        document.getElementById('vo2i-display').innerText = Math.round(vo2i);
+        document.getElementById('oer-val-big').innerText  = Math.round(oer);
+
+        const d2el   = document.getElementById('do2i-display');
+        const badge  = document.getElementById('do2i-badge');
+        if (do2i < 280) {
+            d2el.style.color = 'var(--red)';
+            badge.innerHTML  = '<span class="metric-badge b-crit">KRİTİK DÜŞÜK (&lt;280)</span>';
+        } else if (do2i < 300) {
+            d2el.style.color = 'var(--amber)';
+            badge.innerHTML  = '<span class="metric-badge b-warn">SINIRDA (280–300)</span>';
+        } else {
+            d2el.style.color = 'var(--green)';
+            badge.innerHTML  = '<span class="metric-badge b-ok">OPTİMAL (&gt;300)</span>';
+        }
+    }
+
+    const csEl = document.getElementById('clinical-status');
+    if (lactate > 2.0 || map < 50) {
+        csEl.innerText = 'Riskli — Yakın İzlem';
+        csEl.style.color = 'var(--red)';
+    } else {
+        csEl.innerText = 'Normal';
+        csEl.style.color = 'var(--green)';
+    }
+
+    const flowMl = pumpFlow * 1000;
+
+    // ── AORT (Arteriyel Kanül — Görsel Tablo: Image 3) ──
+    let aortFr = '';
+    if      (weight <= 4)  aortFr = '6 – 8 Fr';
+    else if (weight <= 7)  aortFr = '8 – 10 Fr';
+    else if (weight <= 10) aortFr = '10 – 12 Fr';
+    else if (weight <= 15) aortFr = '12 – 14 Fr';
+    else if (weight <= 25) aortFr = '14 – 16 Fr';
+    else if (weight <= 40) aortFr = '16 – 18 Fr';
+    else if (weight <= 60) aortFr = '18 – 20 Fr';
+    else if (weight <= 80) aortFr = '20 – 22 Fr';
+    else                    aortFr = '22 – 24 Fr';
+
+    let aortWarn = '';
+    if      (flowMl > 4600) aortWarn = '<div class="warn-inline">⚠ Akım &gt;4600 ml/dk — üst limit aşıldı.</div>';
+    else if (flowMl > 4300) aortWarn = '<div class="warn-inline">Akım üst sınırda (4300–4600 ml/dk). En az 22–24 Fr önerilir.</div>';
+
+    document.getElementById('aort-box').innerHTML =
+        `<div class="cann-size">${aortFr}</div><div class="cann-meta">Ağırlık bazlı öneri${aortWarn}`;
+
+    // ── VENÖZ (SVC & IVC — Görsel Tablo: Image 3, Venöz Kanül sütunu) ──
+    // Kilo bazlı venöz kanül: 2–4→10–12, 4–7→12–14, 7–10→14–16,
+    // 10–15→16–18, 15–25→18–20, 25–40→20–22, 40–60→22–24,
+    // 60–80→24–28, 80+→28–32 Fr
+    function getVenousByWeight(w) {
+        if (w <= 4)  return '10 – 12 Fr';
+        if (w <= 7)  return '12 – 14 Fr';
+        if (w <= 10) return '14 – 16 Fr';
+        if (w <= 15) return '16 – 18 Fr';
+        if (w <= 25) return '18 – 20 Fr';
+        if (w <= 40) return '20 – 22 Fr';
+        if (w <= 60) return '22 – 24 Fr';
+        if (w <= 80) return '24 – 28 Fr';
+        return '28 – 32 Fr';
+    }
+
+    const venFr = getVenousByWeight(weight);
+    const svcFlow = flowMl * 0.35;
+    const ivcFlow = flowMl * 0.65;
+
+    document.getElementById('svc-box').innerHTML =
+        `<div class="cann-size">${venFr}</div><div class="cann-meta">Ağırlık bazlı öneri · Tahmini SVC yükü (~%35): ${Math.round(svcFlow)} ml/dk</div>`;
+    document.getElementById('ivc-box').innerHTML =
+        `<div class="cann-size">${venFr}</div><div class="cann-meta">Ağırlık bazlı öneri · Tahmini IVC yükü (~%65): ${Math.round(ivcFlow)} ml/dk</div>`;
+
+    // ── FEMORAL ARTER ──
+    let femA = 'Kilo < 10 kg — veri yok';
+    if      (weight >= 10 && weight <= 20) femA = '10 – 12 Fr';
+    else if (weight > 20  && weight <= 30) femA = '12 – 14 Fr';
+    else if (weight > 30  && weight <= 50) femA = '14 – 16 Fr';
+    else if (weight > 50  && weight <= 70) femA = '16 – 18 Fr';
+    else if (weight > 70  && weight <= 90) femA = '18 – 20 Fr';
+    else if (weight > 90)                  femA = '20 – 22 Fr';
+    document.getElementById('fem-arter-box').innerHTML =
+        `<div class="cann-size">${femA}</div><div class="cann-meta">Aort kanülünden 1 size küçük seçilmesi önerilir</div>`;
+
+    // ── FEMORAL VENÖZ ──
+    let femV = 'Kilo < 10 kg — veri yok';
+    if      (weight >= 10 && weight <= 20) femV = '14 – 16 Fr';
+    else if (weight > 20  && weight <= 30) femV = '16 – 18 Fr';
+    else if (weight > 30  && weight <= 50) femV = '18 – 20 Fr';
+    else if (weight > 50  && weight <= 70) femV = '20 – 22 Fr';
+    else if (weight > 70  && weight <= 90) femV = '22 – 24 Fr';
+    else if (weight > 90)                  femV = '24 – 28 Fr';
+    document.getElementById('fem-ven-box').innerHTML =
+        `<div class="cann-size">${femV}</div><div class="cann-meta">Lokal damar çapı belirleyicidir</div>`;
+}
+
+window.onload = calculateAll;
+
+// Service Worker kaydı (PWA offline desteği)
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+}
+</script>
+</body>
+</html>
