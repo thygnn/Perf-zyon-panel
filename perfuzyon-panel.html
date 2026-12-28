@@ -477,6 +477,13 @@
         .catalog summary,.catalog a {color:var(--cyan);cursor:pointer}
         .catalog a {display:inline-block;margin-right:12px}
         .grid > * {min-width:0}
+    .switch{display:flex;gap:15px;flex-wrap:wrap;margin:15px 0}.switch label:has(:checked){color:var(--cyan)}
+        .catalog svg text{fill:#b9cbe1;font:11px sans-serif}
+        .curveRow{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line-2);font:14px var(--mono)}
+        .curveRow{flex-wrap:wrap}.curveRow strong{margin-left:auto;color:white}
+        #context{padding:12px;background:var(--cyan-dim);color:var(--cyan);border-radius:8px;font-weight:bold}
+        .brands section{min-width:0}.catalog [hidden]{display:none}
+        body{font-family:Arial,sans-serif}
     </style>
 </head>
 <body>
@@ -487,7 +494,7 @@
             <div class="header-icon">🩺</div>
             <div>
                 <div class="header-title">Perfüzyon Karar Destek Paneli</div>
-                <div class="header-sub">GDP YÖNETİMİ &amp; KANÜLASYON ALGORİTMASI / v2.1</div>
+                <div class="header-sub">GDP YÖNETİMİ &amp; KANÜLASYON ALGORİTMASI / v2.2</div>
             </div>
         </div>
         <div class="header-badge">
@@ -609,84 +616,112 @@
             </div>
 
             <div class="card catalog">
-                <div class="card-label">Kanül kataloğu · Santral KPB</div>
-                <p class="notice"><strong>Eğitim amaçlı katalog karşılaştırması.</strong> Kilo ve BSA tek başına uygun Fr değerini belirlemez. Cerrah ve perfüzyonist hedef akımı, damar anatomisini, drenaj yöntemini ve modele ait basınç–akım eğrisini güncel kullanım talimatıyla birlikte değerlendirmelidir.</p>
-                <label><input type="checkbox" id="filter-weight" onchange="calculateAll()">Eski panelin kilo aralığıyla filtrele (doğrulanmamış)</label>
-                <div aria-live="polite">
-                    <p id="context"></p>
-                    <div class="brands" id="brands"></div>
+                <div class="card-label">Santral KPB · Katalog eğrileri</div>
+                <p class="notice"><b>Su testi · eğitim amaçlı.</b> ΔP, kanül boyunca yaklaşık basınç kaybıdır. Hastadaki hat basıncını veya drenajı öngörmez. Fr seçimi için damar anatomisi, hedef akım, drenaj ve güncel kullanım talimatı ekipçe değerlendirilmelidir.</p>
+                <div class="switch">
+                    <label><input type="radio" name="vessel" id="aortic" checked onchange="calculateAll()">Aort</label>
+                    <label><input type="radio" name="vessel" id="venous" onchange="calculateAll()">Venöz · tek kademeli</label>
                 </div>
+                <div id="mode"><label><input type="checkbox" id="manual" onchange="calculateAll()">Aort akımını elle gir</label></div>
+                <div id="artfield" hidden><label for="arterial">Aort akımı (L/dk)</label><input type="number" id="arterial" min="0.01" step="0.01" oninput="calculateAll()"></div>
+                <div id="venfield" hidden><label for="single">Tek venöz kanülden geçen akım (L/dk)</label><input id="single" type="number" step="0.01" min="0.01" oninput="calculateAll()"><p>SVC ve IVC’yi ayrı inceleyin. Toplam pompa akımı otomatik bölünmez.</p></div>
+                <p id="context" aria-live="polite"></p>
+                <p>Kesikli çizgi seçili akımı, noktalar yaklaşık ΔP’yi gösterir. “Veri dışı” örneklenen eğri sınırının aşıldığını belirtir.</p>
+                <div class="brands" id="brands"></div>
                 <details>
-                    <summary>Veri kaynakları ve kapsam</summary>
-                    <p>Seçili seriler gösterilir. Fr nominal dış ölçüyü belirtir. Aynı Fr, aynı akım veya direnç anlamına gelmez. Tek kademeli venöz modeller için SVC ve IVC ayrı değerlendirilir. Çift kademeli kanüller kapsam dışındadır.</p>
-                    <p>Filtre, önceki panelin kaynak belgesi bulunmayan tablosuyla yalnızca sayısal eşleşme yapar. Üreticiler bu kilo eşiklerini vermemiştir. Türkiye’deki ürün kodları değişebilir.</p>
-                    <a href="https://www.medtronic.com/content/dam/medtronic-wide/public/united-states/products/cardiac-vascular/cardiovascular/cannulae/cannulae-us-product-catalog.pdf" target="_blank" rel="noreferrer">Medtronic ABD ↗</a>
-                    <a href="https://assets-us-01.kc-usercontent.com/6239a81e-8f0f-0040-a1df-b4932a10f6ae/269f2df5-c7fd-44b6-aa11-737523117503/Product-catalog-intraclude.pdf" target="_blank" rel="noreferrer">Edwards arteriyel ↗</a>
-                    <a href="https://assets-us-01.kc-usercontent.com/6239a81e-8f0f-0040-a1df-b4932a10f6ae/d125e7ed-b336-4363-8ed9-4d5c0937ee2c/EPC_brochure.pdf" target="_blank" rel="noreferrer">Edwards Japonya ↗</a>
-                </details>
-                <details style="margin-top:14px">
-                    <summary>Eski femoral tablo · doğrulanmamış</summary>
-                    <p>Damar çapı ve modele özgü performans doğrulanmadan kullanmayın.</p>
-                    <h4>Femoral arter</h4><div id="fem-arter-box"></div>
-                    <h4>Femoral ven</h4><div id="fem-ven-box"></div>
+                    <summary>Yöntem ve kaynaklar</summary>
+                    <p>Üretici grafiklerinden elle okunan su testi noktaları arasında doğrusal ara değer hesaplanır. Grafik okuma ve yuvarlama hatası mümkündür. Son örnekten sonra hesap yapılmaz. Test koşulları ve uç geometrileri farklıdır. Eğriler klinik uygunluk sıralaması vermez. BSA × 2,4 yalnızca bir örnektir. GDP bölümündeki pompa akımı ayrı bir girdidir.</p>
+                    <a id="med" href="https://docs.exhausmed.com/docs/Medtronic/Catalogue/CAT_CANNULA_CATALOGUE_MEDTRONIC_2020.pdf" target="_blank" rel="noreferrer">Medtronic 2020</a>
+                    <a id="ea" href="https://assets-us-01.kc-usercontent.com/6239a81e-8f0f-0040-a1df-b4932a10f6ae/269f2df5-c7fd-44b6-aa11-737523117503/Product-catalog-intraclude.pdf" target="_blank" rel="noreferrer">Edwards arteriyel</a>
+                    <a id="ev" href="https://assets-us-01.kc-usercontent.com/6239a81e-8f0f-0040-a1df-b4932a10f6ae/d125e7ed-b336-4363-8ed9-4d5c0937ee2c/EPC_brochure.pdf" target="_blank" rel="noreferrer">Edwards Japonya</a>
                 </details>
             </div>
         </div>
     </div>
 </div>
 <script>
-// Katalog ölçüleri ile eski panelin ağırlık bantları bağımsız tutulur.
-const catalog = [
-    ['Medtronic', [
-        ['DLP Pediatrik · tek parça', '770', [6,8,10,12,14,16]],
-        ['Select Series · düz uç', '721', [20,22,24]]
-    ], [
-        ['DLP · dik açılı metal uç', '693', [12,14,16,18,20,22,24,28,31]]
-    ]],
-    ['Edwards', [
-        ['OptiSite · aortik ark dahil arteriyel', 'OPTI', [16,18,20,22]],
-        ['EZ Glide · düz uç', 'EZS', [21,24], 'A']
-    ], [
-        ['Thin-Flex · açık uç', 'TF0', [12,14,16,18,20,22,24,26,28,30,32], 'L']
-    ]]
+// Manually sampled water curves. First value = step (L/min), rest = ΔP at step, 2*step, ...
+const series = [
+ ['Medtronic','Select Series · düz uç',12,'721','',{
+  20:[.5,1,3,6,11,17,24,32,40,51,62,75,89],
+  22:[.5,.5,2,4,7,11,15,20,26,32,40,48,57],
+  24:[.5,.3,1,2.5,4.5,7,10,13,17,21,26,31,37]}],
+ ['Medtronic','DLP · pediatrik',9,'770','',{
+  6:[.1,9,31,68,121],8:[.25,12,52,113,190],10:[.25,5,19,39,65,100,142,196],
+  12:[.5,8,27,54,92,143],14:[.5,4,14,29,49,78,112,152,199],16:[.5,2,8,16,29,45,64,86,111]}],
+ ['Edwards','OptiSite · arteriyel',11,'OPTI','',{
+  16:[.5,4,15,31,51,78,107,143,184],
+  18:[.5,.5,3,9,18,29,44,62,84,108,136,167,200],
+  20:[.5,.3,2,6,12,19,28,39,51,65,80,98,116],
+  22:[.5,.2,2,5,9,15,22,30,40,51,63,76,91]}],
+ ['Edwards','EZ Glide · düz uç',12,'EZS','A',{
+  21:[1,5,19,43,77,119,170],24:[1,2,8,20,35,55,78]}],
+ ['Medtronic','DLP · dik açılı metal uç · ⅜″',30,'693','',{
+  12:[.25,2,13,28,45,68,93],14:[.5,4,17,35,59,88],16:[.5,3,12,25,42,62,87],
+  18:[.5,2,7,13,22,33,46,60,76,95],20:[.5,1,5,9,16,24,33,43,55,68,82,99],
+  22:[.5,.5,3,6,9,13,18,24,32,39,48,58,68],
+  24:[.5,.4,2,4,6,10,13,17,22,27,33,40,47],
+  28:[.5,.2,1,2,3.5,5,7,10,13,16,19,23,27],
+  31:[.5,.1,.5,1.5,2.5,4,6,8,10,13,16,19,22]}],
+ ['Edwards','Thin-Flex · düz uç',12,'TF0','L',{
+  12:[.25,36,101],14:[.25,16,40,70,110,156],16:[.5,11,40,92,174],
+  18:[.5,10,28,57,97,150,218],20:[.5,3,12,30,53,81,114,152,196],
+  22:[.5,2,9,20,37,56,77,102,128,160,192],24:[.5,1,6,15,26,39,54,71,92,114,143],
+  26:[.5,1,4,9,17,27,39,53,69,88,108],28:[.5,.7,3,7,13,20,30,40,51,65,80],
+  30:[.5,.3,1,3,7,10,15,20,26,32,39],32:[.5,.2,1,2,4,7,10,14,18,22,28]}]
 ];
-// Üst sınır dahil, ardından arteriyel ve venöz Fr aralıkları.
-const bands = [
-    [4,6,8,10,12], [7,8,10,12,14], [10,10,12,14,16],
-    [15,12,14,16,18], [25,14,16,18,20], [40,16,18,20,22],
-    [60,18,20,22,24], [80,20,22,24,28], [200,22,24,28,32]
-];
-function renderCatalog(kg,bsa) {
-    const active = document.getElementById('filter-weight').checked;
-    const context = document.getElementById('context');
-    const brands = document.getElementById('brands');
-    brands.replaceChildren();
-    if (!kg && active) {
-        context.textContent = 'Filtre için 2–200 kg arasında geçerli bir ağırlık girin.';
-        return;
-    }
-    const band = active ? bands.find(row => kg <= row[0]) : null;
-    const info = kg ? kg.toLocaleString('tr-TR')+' kg · '+(bsa ?
-        'BSA '+bsa.toFixed(2)+' m² · Örnek akım '+(bsa*2.4).toFixed(2)+' L/dk (CI 2,4)' :
-        'BSA için geçerli bir boy girin.') : 'Hasta verisi girilmedi veya kilo geçersiz.';
-    context.textContent = info + (band ?
-        ' | Eski tablo eşleşmesi · Aort '+band[1]+'–'+band[2]+' Fr · Venöz '+band[3]+'–'+band[4]+' Fr. Klinik öneri değildir.' :
-        ' | Tüm kayıtlı ölçüler · Filtre kapalı.');
-    function group(title,series,i) {
-        let rows = '';
-        for (const [name,prefix,sizes,suffix=''] of series) {
-            const matches = sizes.filter(fr => !band || (fr>=band[i] && fr<=band[i+1]));
-            if (!matches.length) continue;
-            rows += '<p>'+name+'</p><div class="sizes">'+matches.map(fr =>
-                '<span><b>'+fr+' Fr</b>'+prefix+String(fr).padStart(2,'0')+suffix+'</span>'
-            ).join('')+'</div>';
-        }
-        return '<h4>'+title+'</h4>'+(rows || '<p>Kayıtlı serilerde eşleşme yok.</p>');
-    }
-    brands.innerHTML = catalog.map(([brand,a,v]) =>
-        '<section><h3>'+brand+'</h3>'+group('Aort',a,1)+group('Venöz · tek kademeli',v,3)+'</section>'
-    ).join('');
+const el = id => document.getElementById(id);
+const fmt = n=>n.toFixed(2).replace('.',',');
+function pressure(points,q){
+ const [step,...values]=points;
+ if(!(q>0) || q>step*values.length) return null;
+ const i=Math.ceil(q/step), lo=values[i-2]??0;
+ return lo+(values[i-1]-lo)*(q/step-i+1);
 }
+function chart(rows,q) {
+ const colors=['#53d9ff','#feb959','#55e6af','#ddacff','#ff8e99','#e4e9fa'];
+ const max=Math.max(...rows.map(r=>r[1][0]*(r[1].length-1)));
+ const top=Math.ceil(Math.max(...rows.map(r=>r[1].at(-1)))/20)*20;
+ const x=v=>32+268*v/max,y=v=>142-126*v/top;
+ let svg='<svg viewBox="0 0 320 170" aria-hidden="true" style="width:100%;display:block">';
+ for(let i=0;i<=4;i++){
+   const h=y(top*i/4);
+   svg+='<path d="M32 '+h+'H300" stroke="#354357"/><text x="26" y="'+(h+4)+'" text-anchor="end">'+top*i/4+'</text>';
+ }
+ for(let j=0;j<=max;j++) svg+='<text x="'+x(j)+'" y="160" text-anchor="middle">'+j+'</text>';
+ if(q>0 && q<=max) svg+='<path stroke="white" stroke-dasharray="3 3" d="M'+x(q)+' 10V142"/>';
+ let table='';
+ rows.forEach(([code,pts,fr],i)=>{
+   const color=colors[i],p=pressure(pts,q);
+   svg+='<polyline fill="none" stroke="'+color+'" stroke-width="2" points="32,142 '+pts.slice(1).map((v,j)=>x((j+1)*pts[0])+','+y(v)).join(' ')+'"/>';
+   if(p!==null) svg+='<circle cx="'+x(q)+'" cy="'+y(p)+'" r="3.8" fill="'+color+'" stroke="#111827"/>';
+   const value=!q?'—':p===null?'Veri dışı':p<1?'&lt;1':'≈ '+Math.round(p);
+   table+='<div class="curveRow"><b style="color:'+color+'">'+fr+' Fr</b><small>'+code+'</small><strong>'+value+'</strong></div>';
+ });
+ return svg+'</svg>'+table;
+}
+function renderCatalog(kg,bsa) {
+ const ven=el('venous').checked, field=el(ven?'single':'arterial');
+ const manual=ven||el('manual').checked;
+ const q=manual?(field.validity.valid?Number(field.value):0):bsa*2.4;
+ el('mode').hidden=ven;
+ el('artfield').hidden=ven||!manual;
+ el('venfield').hidden=!ven;
+ el('context').textContent=(kg?kg+' kg · ':'')+(bsa?'BSA '+fmt(bsa)+' m² · ':'')+
+ (q>0?(ven?'Tek kanül':manual?'Aort':'BSA × 2,4')+' → '+fmt(q)+' L/dk':manual?'Pozitif akım girin.':'Kilo ve boy girin veya akımı elle belirleyin.');
+ el('brands').innerHTML=['Medtronic','Edwards'].map(brand=>{
+  let html='<section><h3>'+brand+'</h3>';
+  series.forEach(([maker,title,page,prefix,suffix,curves],i)=>{
+   if(maker!==brand || (i>=4)!==ven)return;
+   const url=el(maker==='Medtronic'?'med':ven?'ev':'ea').href;
+   html+='<h4>'+title+'</h4><a target="_blank" rel="noreferrer" href="'+url+'#page='+page+'">PDF · s. '+page+'</a>';
+   const all=Object.entries(curves).map(([fr,pts])=>[prefix+fr.padStart(2,'0')+suffix,pts,fr]);
+   for(let k=0;k<all.length;k+=6)html+='<p>ΔP (mmHg) · Akım (L/dk)</p>'+chart(all.slice(k,k+6),q);
+  });
+  return html+'</section>';
+ }).join('');
+}
+
 function calculateAll() {
     const weight   = parseFloat(document.getElementById('weight').value)    || 0;
     const height   = parseFloat(document.getElementById('height').value)    || 0;
@@ -755,31 +790,7 @@ function calculateAll() {
     }
 
     renderCatalog(validWeight ? weight : 0,bsa);
-    if (!validWeight) {
-        for (const id of ['fem-arter-box','fem-ven-box']) document.getElementById(id).textContent = '—';
-        return;
-    }
-    // ── FEMORAL ARTER ──
-    let femA = 'Kilo < 10 kg — veri yok';
-    if      (weight >= 10 && weight <= 20) femA = '10 – 12 Fr';
-    else if (weight > 20  && weight <= 30) femA = '12 – 14 Fr';
-    else if (weight > 30  && weight <= 50) femA = '14 – 16 Fr';
-    else if (weight > 50  && weight <= 70) femA = '16 – 18 Fr';
-    else if (weight > 70  && weight <= 90) femA = '18 – 20 Fr';
-    else if (weight > 90)                  femA = '20 – 22 Fr';
-    document.getElementById('fem-arter-box').innerHTML =
-        `<div class="cann-size">${femA}</div><div class="cann-meta">Eski tablo · kilo aralığı</div>`;
 
-    // ── FEMORAL VENÖZ ──
-    let femV = 'Kilo < 10 kg — veri yok';
-    if      (weight >= 10 && weight <= 20) femV = '14 – 16 Fr';
-    else if (weight > 20  && weight <= 30) femV = '16 – 18 Fr';
-    else if (weight > 30  && weight <= 50) femV = '18 – 20 Fr';
-    else if (weight > 50  && weight <= 70) femV = '20 – 22 Fr';
-    else if (weight > 70  && weight <= 90) femV = '22 – 24 Fr';
-    else if (weight > 90)                  femV = '24 – 28 Fr';
-    document.getElementById('fem-ven-box').innerHTML =
-        `<div class="cann-size">${femV}</div><div class="cann-meta">Lokal damar çapı belirleyicidir</div>`;
 }
 
 window.onload = calculateAll;
